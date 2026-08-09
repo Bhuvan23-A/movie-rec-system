@@ -129,3 +129,77 @@ class TMDBClient:
 
         print(f"[TMDB] Enriched and loaded {len(all_movie_details)} unique movies.")
         return all_movie_details
+
+    def get_trending_movies(self, time_window: str = "day") -> list:
+        """
+        Fetches currently trending movies on TMDB.
+        """
+        if not self.is_configured():
+            return []
+        url = f"{self.base_url}/trending/movie/{time_window}"
+        params = {"api_key": self.api_key}
+        try:
+            response = requests.get(url, params=params, headers=self.headers, timeout=10)
+            if response.status_code == 200:
+                return response.json().get("results", [])
+            else:
+                print(f"[TMDB] Error fetching trending movies: Status {response.status_code}")
+                return []
+        except Exception as e:
+            print(f"[TMDB] Exception fetching trending movies: {e}")
+            return []
+
+    def get_popular_movies(self, page: int = 1) -> list:
+        """
+        Fetches popular movies on TMDB.
+        """
+        if not self.is_configured():
+            return []
+        url = f"{self.base_url}/movie/popular"
+        params = {"api_key": self.api_key, "page": page}
+        try:
+            response = requests.get(url, params=params, headers=self.headers, timeout=10)
+            if response.status_code == 200:
+                return response.json().get("results", [])
+            else:
+                print(f"[TMDB] Error fetching popular movies: Status {response.status_code}")
+                return []
+        except Exception as e:
+            print(f"[TMDB] Exception fetching popular movies: {e}")
+            return []
+
+    def get_popularity_signals(self) -> dict:
+        """
+        Retrieves trending and popular movies from TMDB to create a unified popularity mapping.
+        Maps TMDB Movie ID -> popularity metrics.
+        """
+        signals = {}
+        
+        # 1. Fetch trending movies (day)
+        trending = self.get_trending_movies(time_window="day")
+        for idx, movie in enumerate(trending):
+            tmdb_id = movie.get("id")
+            if tmdb_id:
+                signals[tmdb_id] = {
+                    "is_trending": True,
+                    "trending_rank": idx + 1,
+                    "popularity_score": 1.0 - (idx / max(len(trending), 1))  # [0, 1] normalized score
+                }
+
+        # 2. Fetch popular movies
+        popular = self.get_popular_movies(page=1)
+        for idx, movie in enumerate(popular):
+            tmdb_id = movie.get("id")
+            if tmdb_id:
+                if tmdb_id in signals:
+                    signals[tmdb_id]["is_popular"] = True
+                    signals[tmdb_id]["popularity_score"] += 0.5  # Boost popular + trending
+                else:
+                    signals[tmdb_id] = {
+                        "is_trending": False,
+                        "is_popular": True,
+                        "popularity_score": 0.5 - (idx / max(2 * len(popular), 1))  # [0, 0.5] score
+                    }
+                    
+        return signals
+

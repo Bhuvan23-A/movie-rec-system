@@ -1,6 +1,6 @@
 # Cinemix: Multilingual Movie Recommendation System
 
-Cinemix is a portfolio-grade, production-designed movie recommendation engine demonstrating **classical Machine Learning (ML)**, **data engineering**, and **web deployment** capabilities. It leverages multi-source API integration (TMDB, OMDb, Trakt, and JustWatch) to deliver personalized and context-aware recommendations in English and Indian languages (Telugu, Tamil, Hindi, Kannada, Malayalam).
+Cinemix is a portfolio-grade, production-designed movie recommendation engine demonstrating **classical Machine Learning (ML)**, **data engineering**, and **web deployment** capabilities. It leverages multi-source API integration (TMDB, OMDb, and JustWatch) to deliver personalized and context-aware recommendations in English and Indian languages (Telugu, Tamil, Hindi, Kannada, Malayalam).
 
 ## 🚀 Key Features
 
@@ -9,7 +9,7 @@ Cinemix is a portfolio-grade, production-designed movie recommendation engine de
 *   **Multi-Source API Enrichment**:
     *   **TMDB API**: Discovers movies, parses credits, and retrieves high-resolution posters.
     *   **OMDb API**: Enriches catalog with Rotten Tomatoes and Metascore ratings.
-    *   **Trakt API (Public)**: Integrates real-time trending/popularity signals.
+    *   **TMDB API (Trending)**: Integrates real-time trending and popular movie list signals directly.
     *   **JustWatch (Unofficial)**: Displays streaming provider availability ("Where to Watch") in India.
     *   **Letterboxd Client (Pluggable)**: Mocked template for social engagement stats (watchlists, likes).
 *   **Real-time Re-ranking Boosts**: Toggle boosts for critically acclaimed, trending, or highly watchlisted films.
@@ -28,7 +28,7 @@ Cinemix is a portfolio-grade, production-designed movie recommendation engine de
                               │ (Pivot)
                               ▼
 ┌──────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│  TMDB & OMDb │    │  Ratings Matrix  │    │  Trakt & Lboxd   │
+│  TMDB & OMDb │    │  Ratings Matrix  │    │  Social Signals  │
 │  Metadata    │    │   (610x9724)     │    │  Social Signals  │
 └──────┬───────┘    └────────┬─────────┘    └────────┬─────────┘
        │                     │                       │
@@ -74,7 +74,7 @@ Combines both algorithms to leverage their respective strengths and resolve indi
 *   **SVD Sparsity Switching Strategy**: Newly-released or niche catalog items pulled from TMDB have no SVD history. For these cold-start movies, SVD contribution is bypassed ($w \leftarrow 0$), recommending them purely on content features.
 *   **API Re-ranking Boosts**: Adds optional boosts to the final score:
     *   *OMDb Critic Boost*: Boosts up to $+0.15$ based on the average of Rotten Tomatoes % and Metascore.
-    *   *Trakt Trending Boost*: Boosts up to $+0.10$ for movies highly active in Trakt's real-time API.
+    *   *TMDB Trending Boost*: Boosts up to $+0.10$ for movies currently trending in TMDB's real-time API.
 
 ---
 
@@ -130,7 +130,7 @@ cp .env.example .env
 Open `.env` and fill in your API Keys:
 *   **TMDB API Key**: Register at [themoviedb.org](https://www.themoviedb.org/settings/api).
 *   **OMDb API Key**: Request a free key at [omdbapi.com](http://www.omdbapi.com/apikey.aspx).
-*   **Trakt Client ID**: Create a developer app at [trakt.tv](https://trakt.tv/oauth/applications).
+
 
 *Note: If you leave the keys blank, the system will automatically run in offline mode using pre-built local fallback data.*
 

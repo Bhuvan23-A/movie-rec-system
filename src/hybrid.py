@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 from src.content_based import ContentBasedRecommender
 from src.collaborative import CollaborativeRecommender
-from src.trakt_client import TraktClient
+from src.tmdb_client import TMDBClient
 from src.letterboxd_client import LetterboxdClient
 
 class HybridRecommender:
@@ -15,11 +15,11 @@ class HybridRecommender:
     def __init__(self, 
                  content_model: ContentBasedRecommender, 
                  collaborative_model: CollaborativeRecommender,
-                 trakt_client: TraktClient = None,
+                 tmdb_client: TMDBClient = None,
                  letterboxd_client: LetterboxdClient = None):
         self.content_model = content_model
         self.collaborative_model = collaborative_model
-        self.trakt_client = trakt_client
+        self.tmdb_client = tmdb_client
         self.letterboxd_client = letterboxd_client
 
     def recommend_popularity(self, catalog_df: pd.DataFrame, top_n: int = 10, lang_filter: str = None) -> list:
@@ -59,7 +59,7 @@ class HybridRecommender:
                            collaborative_weight: float = 0.5, 
                            lang_filter: str = None,
                            apply_critics_boost: bool = False,
-                           apply_trakt_boost: bool = False,
+                           apply_trending_boost: bool = False,
                            apply_letterboxd_boost: bool = False) -> list:
         """
         Main recommendation pipeline.
@@ -96,10 +96,10 @@ class HybridRecommender:
             collab_scores = {item["tmdb_id"]: item["recommendation_score"] for item in collab_recs}
             collab_exps = {item["tmdb_id"]: item["explanation"] for item in collab_recs}
 
-        # 4. Fetch Trakt trending/popularity signals if enabled
-        trakt_signals = {}
-        if apply_trakt_boost and self.trakt_client and self.trakt_client.is_configured():
-            trakt_signals = self.trakt_client.get_trakt_popularity_signals()
+        # 4. Fetch TMDB trending/popularity signals if enabled
+        trending_signals = {}
+        if apply_trending_boost and self.tmdb_client and self.tmdb_client.is_configured():
+            trending_signals = self.tmdb_client.get_popularity_signals()
 
         # 5. Get list of movies user has already rated to filter them
         user_rated_movies = user_rated["movieId"].tolist()
@@ -155,12 +155,12 @@ class HybridRecommender:
                         final_score += critic_boost
                         boost_details.append(f"critic favorite (RT/Metascore avg: {int(avg_critic * 100)}%)")
 
-            # Apply Trakt Popularity Boost if requested
-            if apply_trakt_boost and tmdb_id in trakt_signals:
-                trakt_score = trakt_signals[tmdb_id].get("popularity_score", 0.0)
-                trakt_boost = 0.10 * trakt_score
-                final_score += trakt_boost
-                boost_details.append("currently trending on Trakt")
+            # Apply TMDB Trending Boost if requested
+            if apply_trending_boost and tmdb_id in trending_signals:
+                trending_score = trending_signals[tmdb_id].get("popularity_score", 0.0)
+                trending_boost = 0.10 * trending_score
+                final_score += trending_boost
+                boost_details.append("currently trending on TMDB")
 
             # Apply Letterboxd Social Boost if requested
             if apply_letterboxd_boost and self.letterboxd_client:

@@ -7,7 +7,6 @@ from dotenv import load_dotenv
 # Import our backend modules
 from src.tmdb_client import TMDBClient
 from src.omdb_client import OMDbClient
-from src.trakt_client import TraktClient
 from src.letterboxd_client import LetterboxdClient
 from src.justwatch_client import JustWatchClient
 from src.data_loader import MovieDataLoader
@@ -198,7 +197,6 @@ def get_clients_and_data():
     """Initializes and returns cached instances of data loader and clients."""
     tmdb = TMDBClient()
     omdb = OMDbClient()
-    trakt = TraktClient()
     letterboxd = LetterboxdClient()
     justwatch = JustWatchClient()
     
@@ -207,9 +205,9 @@ def get_clients_and_data():
     catalog = loader.get_or_create_movie_catalog(tmdb, omdb)
     ratings = loader.load_ratings()
     
-    return tmdb, omdb, trakt, letterboxd, justwatch, catalog, ratings
+    return tmdb, omdb, letterboxd, justwatch, catalog, ratings
 
-tmdb_c, omdb_c, trakt_c, lb_c, jw_c, catalog_df, ratings_df = get_clients_and_data()
+tmdb_c, omdb_c, lb_c, jw_c, catalog_df, ratings_df = get_clients_and_data()
 
 @st.cache_resource
 def train_recommendation_models(_catalog_df, _ratings_df):
@@ -226,7 +224,7 @@ def train_recommendation_models(_catalog_df, _ratings_df):
     hybrid_recommender = HybridRecommender(
         content_recommender, 
         collaborative_recommender,
-        trakt_client=trakt_c,
+        tmdb_client=tmdb_c,
         letterboxd_client=lb_c
     )
     
@@ -303,10 +301,10 @@ critics_boost = st.sidebar.checkbox(
     value=False,
     help="Boost scores of movies with high Rotten Tomatoes / Metascore ratings."
 )
-trakt_boost = st.sidebar.checkbox(
-    "Trakt Trending Boost", 
+trending_boost = st.sidebar.checkbox(
+    "Trending Boost (TMDB real-time)", 
     value=False,
-    help="Apply real-time popularity boosts for movies trending on Trakt.tv."
+    help="Apply real-time popularity boosts for movies trending on TMDB."
 )
 letterboxd_boost = st.sidebar.checkbox(
     "Letterboxd Social Boost", 
@@ -483,7 +481,7 @@ with tab_rec:
                         collaborative_weight=collab_weight,
                         lang_filter=current_lang_filter,
                         apply_critics_boost=critics_boost,
-                        apply_trakt_boost=trakt_boost,
+                        apply_trending_boost=trending_boost,
                         apply_letterboxd_boost=letterboxd_boost
                     )
 
