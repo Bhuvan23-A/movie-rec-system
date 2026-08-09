@@ -1,4 +1,9 @@
 import os
+import sys
+
+# Append the project root directory to the python path to enable src imports on Streamlit Cloud
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import streamlit as st
 import pandas as pd
 import numpy as np
