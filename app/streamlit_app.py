@@ -193,7 +193,7 @@ st.markdown(
     }
     </style>
     """,
-    unsafe_allow_url_html=True
+    unsafe_allow_html=True
 )
 
 # 2. Cache Initializations of Clients & Models
